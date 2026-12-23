@@ -58,6 +58,9 @@ The Formance Stack is built on open-source, battle tested technologies including
 ## OpenAPI composition
 
 `just build-openapi` composes the component contracts and validates the result.
+The Connectivity input is the repository-root `openapi.yaml` on Connectivity's
+`main` branch. To validate a specific Connectivity commit before integration,
+run `just --set CONNECTIVITY_VERSION <commit> build-openapi`.
 Ledger V1 and V3 both expose `GET /api/ledger/_info` with different response
 models. Both operations remain in the composed document as
 `/api/ledger/_info#ledger` and `/api/ledger/_info#ledgerV3`. These are Speakeasy
