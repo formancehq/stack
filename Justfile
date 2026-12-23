@@ -15,7 +15,7 @@ CONNECTIVITY_VERSION := "main"
 # Private repositories (gateway, auth) go through gh, which needs GH_TOKEN or gh auth.
 download-specs:
     mkdir -p components
-    gh api -H "Accept: application/vnd.github.raw+json" "repos/formancehq/connectivity/contents/misc/connectivity-api/openapi.yaml?ref={{ CONNECTIVITY_VERSION }}" > components/connectivity.openapi.yaml
+    gh api -H "Accept: application/vnd.github.raw+json" "repos/formancehq/connectivity/contents/openapi.yaml?ref={{ CONNECTIVITY_VERSION }}" > components/connectivity.openapi.yaml
     if [ "{{ LEDGER_VERSION }}" = "main" ]; then \
         gh api -H "Accept: application/vnd.github.raw+json" "repos/formancehq/ledger/contents/openapi.yml?ref={{ LEDGER_VERSION }}" > components/ledger.openapi.yaml; \
     else \
@@ -68,6 +68,8 @@ validate-openapi:
     test "$(jq -c '.paths["x-speakeasy-errors"].statusCodes' releases/build/generate.json)" = '["default"]'
     # Every operation tag must be declared globally.
     jq -e '[.tags[].name] as $tags | [.paths[] | to_entries[] | select(.key | IN("get", "post", "put", "patch", "delete", "options", "head", "trace")) | .value.tags[]? | select(. as $tag | $tags | index($tag) == null)] | length == 0' releases/build/generate.json >/dev/null
+    # Preserve the Connectivity SDK namespace and connection update operation.
+    jq -e '.paths["/api/connectivity/_info"].get.operationId == "connectivityInfo" and .paths["/api/connectivity/connections/{name}"].patch.operationId != null' releases/build/generate.json >/dev/null
     # Both supported Ledger API generations must remain in the composed spec.
     jq -e '.paths["/api/ledger/v2"] != null and .paths["/api/ledger/v3/"] != null' releases/build/generate.json >/dev/null
     # Composition cleanups must remain applied when component specs change.
