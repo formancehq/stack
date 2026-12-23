@@ -69,6 +69,7 @@
             packages = [
               pkgs.jq
               pkgs.gh
+              pkgs.go
               pkgs.just
               pkgs.nodejs_22
               pkgs.wget

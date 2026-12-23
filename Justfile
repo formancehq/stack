@@ -15,7 +15,7 @@ CONNECTIVITY_VERSION := "main"
 # Private repositories (gateway, auth) go through gh, which needs GH_TOKEN or gh auth.
 download-specs:
     mkdir -p components
-    gh api -H "Accept: application/vnd.github.raw+json" "repos/formancehq/connectivity/contents/misc/connectivity-api/openapi.yaml?ref={{ CONNECTIVITY_VERSION }}" > components/connectivity.openapi.yaml
+    gh api -H "Accept: application/vnd.github.raw+json" "repos/formancehq/connectivity/contents/openapi.yaml?ref={{ CONNECTIVITY_VERSION }}" > components/connectivity.openapi.yaml
     if [ "{{ LEDGER_VERSION }}" = "main" ]; then \
         gh api -H "Accept: application/vnd.github.raw+json" "repos/formancehq/ledger/contents/openapi.yml?ref={{ LEDGER_VERSION }}" > components/ledger.openapi.yaml; \
     else \
@@ -46,8 +46,21 @@ prepend-paths: download-specs
 strip-servers: prepend-paths
     for f in components/*.openapi.yaml; do yq -i 'del(.servers)' "$f"; done
 
+# Preserve 3.0 schema semantics when any component uses 3.1.
+normalize-specs: strip-servers
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p releases/build
+    if yq -N '.openapi' components/*.openapi.yaml | grep '^3\.1\.' >/dev/null; then
+        go build -o releases/build/openapi31 ./internal/openapi31
+        for spec in components/*.openapi.yaml; do
+            releases/build/openapi31 < "$spec" > "$spec.normalized"
+            mv "$spec.normalized" "$spec"
+        done
+    fi
+
 # Generate namespace-aware composition fixes from the configured inputs.
-generate-composition-overlay: strip-servers
+generate-composition-overlay: normalize-specs
     mkdir -p releases/build
     bash .github/scripts/generate-composition-overlay.sh
 
